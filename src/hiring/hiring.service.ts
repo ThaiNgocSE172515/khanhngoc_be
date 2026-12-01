@@ -3,10 +3,18 @@ import { Prisma, Job } from '@prisma/client';
 import { CreateHiringDto } from './dto/create-hiring.dto.js';
 import { UpdateHiringDto } from './dto/update-hiring.dto.js';
 import { PrismaService } from '../shared/prisma.service.js';
-import { normalizePagination, PaginationQuery } from '../shared/pagination.helper.js';
+import {
+  normalizePagination,
+  PaginationQuery,
+} from '../shared/pagination.helper.js';
 
+export enum SupportedLang {
+  VI = 'vi',
+  EN = 'en',
+  ZH = 'zh',
+}
 export interface FindJobsQuery extends PaginationQuery {
-  lang?: 'vi' | 'en';
+  lang?: SupportedLang;
   q?: string;
   level?: string;
   location?: string;
@@ -16,21 +24,38 @@ export interface FindJobsQuery extends PaginationQuery {
 export class HiringService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  private localizeJob(job: Job, lang?: 'vi' | 'en') {
-    if (lang !== 'en') return job;
+  private localizeJob(job: Job, lang?: SupportedLang) {
+    if (lang === 'en') {
+      return {
+        ...job,
+        title: job.titleEn || job.title,
+        locations: job.locationsEn || job.locations,
+        quantity: job.quantityEn || job.quantity,
+        salary: job.salaryEn || job.salary,
+        level: job.levelEn || job.level,
+        experience: job.experienceEn || job.experience,
+        descriptionHtml: job.descriptionHtmlEn || job.descriptionHtml,
+        requirementsHtml: job.requirementsHtmlEn || job.requirementsHtml,
+        benefitsHtml: job.benefitsHtmlEn || job.benefitsHtml,
+      };
+    }
 
-    return {
-      ...job,
-      title: job.titleEn || job.title,
-      locations: job.locationsEn || job.locations,
-      quantity: job.quantityEn || job.quantity,
-      salary: job.salaryEn || job.salary,
-      level: job.levelEn || job.level,
-      experience: job.experienceEn || job.experience,
-      descriptionHtml: job.descriptionHtmlEn || job.descriptionHtml,
-      requirementsHtml: job.requirementsHtmlEn || job.requirementsHtml,
-      benefitsHtml: job.benefitsHtmlEn || job.benefitsHtml,
-    };
+    if (lang === 'zh') {
+      return {
+        ...job,
+        title: job.titleZh || job.title,
+        locations: job.locationsZh || job.locations,
+        quantity: job.quantityZh || job.quantity,
+        salary: job.salaryZh || job.salary,
+        level: job.levelZh || job.level,
+        experience: job.experienceZh || job.experience,
+        descriptionHtml: job.descriptionHtmlZh || job.descriptionHtml,
+        requirementsHtml: job.requirementsHtmlZh || job.requirementsHtml,
+        benefitsHtml: job.benefitsHtmlZh || job.benefitsHtml,
+      };
+    }
+
+    return job;
   }
 
   create(createHiringDto: CreateHiringDto) {
@@ -53,6 +78,7 @@ export class HiringService {
         OR: [
           { level: { equals: level, mode: 'insensitive' } },
           { levelEn: { equals: level, mode: 'insensitive' } },
+          { levelZh: { equals: level, mode: 'insensitive' } },
         ],
       });
     }
@@ -61,6 +87,7 @@ export class HiringService {
         OR: [
           { locations: { contains: location, mode: 'insensitive' } },
           { locationsEn: { contains: location, mode: 'insensitive' } },
+          { locationsZh: { contains: location, mode: 'insensitive' } },
         ],
       });
     }
@@ -69,15 +96,19 @@ export class HiringService {
         OR: [
           { title: { contains: keyword, mode: 'insensitive' } },
           { titleEn: { contains: keyword, mode: 'insensitive' } },
+          { titleZh: { contains: keyword, mode: 'insensitive' } },
           { locations: { contains: keyword, mode: 'insensitive' } },
           { locationsEn: { contains: keyword, mode: 'insensitive' } },
+          { locationsZh: { contains: keyword, mode: 'insensitive' } },
           { level: { contains: keyword, mode: 'insensitive' } },
           { levelEn: { contains: keyword, mode: 'insensitive' } },
+          { levelZh: { contains: keyword, mode: 'insensitive' } },
         ],
       });
     }
 
-    const where: Prisma.JobWhereInput = filters.length > 0 ? { AND: filters } : {};
+    const where: Prisma.JobWhereInput =
+      filters.length > 0 ? { AND: filters } : {};
     const orderBy: Prisma.JobOrderByWithRelationInput = { created_at: 'desc' };
     const pagination = normalizePagination(query, 10, 100);
 
@@ -112,7 +143,7 @@ export class HiringService {
     };
   }
 
-  async findOne(id: string, lang?: 'vi' | 'en') {
+  async findOne(id: string, lang?: SupportedLang) {
     const job = await this.prismaService.job.findUnique({
       where: {
         job_id: id,

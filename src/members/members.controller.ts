@@ -12,7 +12,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { MembersService } from './members.service.js';
+import { MembersService, SupportedLang } from './members.service.js';
 import {
   CreateMemberDto,
   PresignMemberImageDto,
@@ -57,7 +57,7 @@ export class MembersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Query('lang') lang?: 'vi' | 'en') {
+  findOne(@Param('id') id: string, @Query('lang') lang?: SupportedLang) {
     return this.membersService.findOne(id, lang);
   }
 

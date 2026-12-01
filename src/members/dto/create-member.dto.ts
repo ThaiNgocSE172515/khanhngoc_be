@@ -1,5 +1,10 @@
-// src/members/dto/create-member.dto.ts
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import type { R2Folder } from '../../shared/r2.service.js';
 
 export class CreateMemberDto {
@@ -13,6 +18,11 @@ export class CreateMemberDto {
   @MaxLength(100)
   nameEn?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  nameZh?: string;
+
   @IsString()
   @IsNotEmpty({ message: 'Vui lòng nhập chức vụ / vị trí' })
   position: string;
@@ -23,11 +33,19 @@ export class CreateMemberDto {
 
   @IsOptional()
   @IsString()
+  positionZh?: string;
+
+  @IsOptional()
+  @IsString()
   story?: string;
 
   @IsOptional()
   @IsString()
   storyEn?: string;
+
+  @IsOptional()
+  @IsString()
+  storyZh?: string;
 
   @IsOptional()
   @IsString()

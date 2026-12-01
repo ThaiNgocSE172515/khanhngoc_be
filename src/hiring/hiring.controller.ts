@@ -8,7 +8,7 @@ import {
   Delete,
   Query,
 } from '@nestjs/common';
-import { HiringService } from './hiring.service.js';
+import { HiringService, SupportedLang } from './hiring.service.js';
 import { CreateHiringDto } from './dto/create-hiring.dto.js';
 import { UpdateHiringDto } from './dto/update-hiring.dto.js';
 import { FindHiringQueryDto } from './dto/find-hiring-query.dto.js';
@@ -28,7 +28,7 @@ export class HiringController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Query('lang') lang?: 'vi' | 'en') {
+  findOne(@Param('id') id: string, @Query('lang') lang?: SupportedLang) {
     return this.hiringService.findOne(id, lang);
   }
 

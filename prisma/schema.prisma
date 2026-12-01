@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -20,24 +17,33 @@ model Job {
   job_id             String   @id @default(uuid()) @db.Uuid
   title              String
   titleEn            String?
+  titleZh            String?
   locations          String
   locationsEn        String?
+  locationsZh        String?
   quantity           String
   quantityEn         String?
+  quantityZh         String?
   salary             String
   salaryEn           String?
+  salaryZh           String?
   level              String
   levelEn            String?
+  levelZh            String?
   experience         String
   experienceEn       String?
+  experienceZh       String?
   created_at         DateTime @default(now())
   updated_at         DateTime @updatedAt
   descriptionHtml    String
   descriptionHtmlEn  String?
+  descriptionHtmlZh  String?
   requirementsHtml   String
   requirementsHtmlEn String?
+  requirementsHtmlZh String?
   benefitsHtml       String
   benefitsHtmlEn     String?
+  benefitsHtmlZh     String?
 
   @@index([created_at(sort: Desc)])
   @@map("jobs")
@@ -64,18 +70,25 @@ model Project {
   id               String   @id @default(uuid()) @db.Uuid
   name             String
   nameEn           String?
+  nameZh           String?
   investor         String
   investorEn       String?
+  investorZh       String?
   projectType      String
   projectTypeEn    String?
+  projectTypeZh    String?
   completionTime   String
   completionTimeEn String?
+  completionTimeZh String?
   location         String
   locationEn       String?
+  locationZh       String?
   description      String
   descriptionEn    String?
+  descriptionZh    String?
   area             String
   areaEn           String?
+  areaZh           String?
   mainImages       String[]
   images           String[]
   revitLink        String?
@@ -96,10 +109,13 @@ model Member {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
   nameEn     String?
+  nameZh     String?
   position   String
   positionEn String?
+  positionZh String?
   story      String
   storyEn    String?
+  storyZh    String?
   image      String
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -114,7 +130,7 @@ enum Role {
 }
 
 model User {
-  id        String   @id // Nhận trực tiếp UUID từ Supabase Auth
+  id        String   @id
   email     String   @unique
   fullName  String?
   role      Role     @default(USER)
@@ -162,13 +178,13 @@ model AppRelease {
   id          String   @id @default(uuid())
   name        String
   version     String?
-  platform    String? // VD: Windows, Android, macOS, Linux
+  platform    String?
   description String?
-  iconUrl     String? // Hình ảnh ứng dụng - có thể để trống
-  fileUrl     String // Link tải file ứng dụng trên R2
-  fileKey     String // Object key trên R2 để xóa/thay thế khi cần
-  fileName    String // Tên file gốc
-  fileSize    BigInt // Dung lượng (bytes), hỗ trợ file lớn >= 50MB
+  iconUrl     String?
+  fileUrl     String
+  fileKey     String
+  fileName    String
+  fileSize    BigInt
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

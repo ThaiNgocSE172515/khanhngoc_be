@@ -1,4 +1,3 @@
-// src/projects/dto/create-project.dto.ts
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
@@ -13,6 +12,11 @@ export class CreateProjectDto {
   @IsOptional()
   nameEn?: string;
 
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  nameZh?: string;
+
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
@@ -22,6 +26,11 @@ export class CreateProjectDto {
   @IsString()
   @IsOptional()
   investorEn?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  investorZh?: string;
 
   @ApiProperty()
   @IsString()
@@ -33,6 +42,11 @@ export class CreateProjectDto {
   @IsOptional()
   projectTypeEn?: string;
 
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  projectTypeZh?: string;
+
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
@@ -42,6 +56,11 @@ export class CreateProjectDto {
   @IsString()
   @IsOptional()
   completionTimeEn?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  completionTimeZh?: string;
 
   @ApiProperty()
   @IsString()
@@ -56,12 +75,22 @@ export class CreateProjectDto {
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
+  locationZh?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
   description?: string;
 
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
   descriptionEn?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  descriptionZh?: string;
 
   @ApiProperty()
   @IsString()
@@ -72,6 +101,11 @@ export class CreateProjectDto {
   @IsString()
   @IsOptional()
   areaEn?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  areaZh?: string;
 
   @ApiPropertyOptional()
   @IsString()
@@ -89,13 +123,15 @@ export class CreateProjectDto {
   lng?: string;
 
   @ApiPropertyOptional({
-    description: 'Danh sách URL ảnh chính đã upload lên R2 (mảng hoặc JSON string)',
+    description:
+      'Danh sách URL ảnh chính đã upload lên R2 (mảng hoặc JSON string)',
   })
   @IsOptional()
   mainImages?: string[] | string;
 
   @ApiPropertyOptional({
-    description: 'Danh sách URL ảnh phụ đã upload lên R2 (mảng hoặc JSON string)',
+    description:
+      'Danh sách URL ảnh phụ đã upload lên R2 (mảng hoặc JSON string)',
   })
   @IsOptional()
   images?: string[] | string;

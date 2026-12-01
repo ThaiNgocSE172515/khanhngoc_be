@@ -16,8 +16,13 @@ import {
 } from './dto/create-member.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 
+export enum SupportedLang {
+  VI = 'vi',
+  EN = 'en',
+  ZH = 'zh',
+}
 export interface FindMembersQuery extends PaginationQuery {
-  lang?: 'vi' | 'en';
+  lang?: SupportedLang;
   search?: string;
 }
 
@@ -28,15 +33,26 @@ export class MembersService {
     private readonly r2Service: R2Service,
   ) {}
 
-  private localizeMember(member: Member, lang?: 'vi' | 'en') {
-    if (lang !== 'en') return member;
+  private localizeMember(member: Member, lang?: SupportedLang) {
+    if (lang === 'en') {
+      return {
+        ...member,
+        name: member.nameEn || member.name,
+        position: member.positionEn || member.position,
+        story: member.storyEn || member.story,
+      };
+    }
 
-    return {
-      ...member,
-      name: member.nameEn || member.name,
-      position: member.positionEn || member.position,
-      story: member.storyEn || member.story,
-    };
+    if (lang === 'zh') {
+      return {
+        ...member,
+        name: member.nameZh || member.name,
+        position: member.positionZh || member.position,
+        story: member.storyZh || member.story,
+      };
+    }
+
+    return member;
   }
 
   async createPresignedImageUrl(dto: PresignMemberImageDto) {
@@ -67,10 +83,13 @@ export class MembersService {
       data: {
         name: body.name,
         nameEn: body.nameEn || null,
+        nameZh: body.nameZh || null,
         position: body.position,
         positionEn: body.positionEn || null,
+        positionZh: body.positionZh || null,
         story: body.story || '',
         storyEn: body.storyEn || null,
+        storyZh: body.storyZh || null,
         image: imageUrl,
       },
     });
@@ -87,8 +106,10 @@ export class MembersService {
           OR: [
             { name: { contains: keyword, mode: 'insensitive' } },
             { nameEn: { contains: keyword, mode: 'insensitive' } },
+            { nameZh: { contains: keyword, mode: 'insensitive' } },
             { position: { contains: keyword, mode: 'insensitive' } },
             { positionEn: { contains: keyword, mode: 'insensitive' } },
+            { positionZh: { contains: keyword, mode: 'insensitive' } },
           ],
         }
       : undefined;
@@ -129,7 +150,7 @@ export class MembersService {
     };
   }
 
-  async findOne(id: string, lang?: 'vi' | 'en') {
+  async findOne(id: string, lang?: SupportedLang) {
     const member = await this.prisma.member.findUnique({ where: { id } });
     if (!member) {
       throw new NotFoundException('Không tìm thấy thành viên');
@@ -153,12 +174,17 @@ export class MembersService {
       data: {
         ...(body.name !== undefined && { name: body.name }),
         ...(body.nameEn !== undefined && { nameEn: body.nameEn || null }),
+        ...(body.nameZh !== undefined && { nameZh: body.nameZh || null }),
         ...(body.position !== undefined && { position: body.position }),
         ...(body.positionEn !== undefined && {
           positionEn: body.positionEn || null,
         }),
+        ...(body.positionZh !== undefined && {
+          positionZh: body.positionZh || null,
+        }),
         ...(body.story !== undefined && { story: body.story }),
         ...(body.storyEn !== undefined && { storyEn: body.storyEn || null }),
+        ...(body.storyZh !== undefined && { storyZh: body.storyZh || null }),
         image: imageUrl,
       },
     });

@@ -11,6 +11,12 @@ import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { PresignProjectDto } from './dto/presign-project.dto.js';
 import { normalizePagination } from '../shared/pagination.helper.js';
 
+export enum SupportedLang {
+  VI = 'vi',
+  EN = 'en',
+  ZH = 'zh',
+}
+
 @Injectable()
 export class ProjectsService {
   constructor(
@@ -26,19 +32,34 @@ export class ProjectsService {
     });
   }
 
-  private localizeProject(project: Project, lang?: 'vi' | 'en') {
-    if (lang !== 'en') return project;
+  private localizeProject(project: Project, lang?: SupportedLang) {
+    if (lang === 'en') {
+      return {
+        ...project,
+        name: project.nameEn || project.name,
+        investor: project.investorEn || project.investor,
+        projectType: project.projectTypeEn || project.projectType,
+        completionTime: project.completionTimeEn || project.completionTime,
+        location: project.locationEn || project.location,
+        description: project.descriptionEn || project.description,
+        area: project.areaEn || project.area,
+      };
+    }
 
-    return {
-      ...project,
-      name: project.nameEn || project.name,
-      investor: project.investorEn || project.investor,
-      projectType: project.projectTypeEn || project.projectType,
-      completionTime: project.completionTimeEn || project.completionTime,
-      location: project.locationEn || project.location,
-      description: project.descriptionEn || project.description,
-      area: project.areaEn || project.area,
-    };
+    if (lang === 'zh') {
+      return {
+        ...project,
+        name: project.nameZh || project.name,
+        investor: project.investorZh || project.investor,
+        projectType: project.projectTypeZh || project.projectType,
+        completionTime: project.completionTimeZh || project.completionTime,
+        location: project.locationZh || project.location,
+        description: project.descriptionZh || project.description,
+        area: project.areaZh || project.area,
+      };
+    }
+
+    return project;
   }
 
   private parseStringArray(value: unknown): string[] {
@@ -117,18 +138,25 @@ export class ProjectsService {
       data: {
         name: body.name,
         nameEn: body.nameEn || null,
+        nameZh: body.nameZh || null,
         investor: body.investor,
         investorEn: body.investorEn || null,
+        investorZh: body.investorZh || null,
         projectType: body.projectType,
         projectTypeEn: body.projectTypeEn || null,
+        projectTypeZh: body.projectTypeZh || null,
         completionTime: body.completionTime,
         completionTimeEn: body.completionTimeEn || null,
+        completionTimeZh: body.completionTimeZh || null,
         location: body.location,
         locationEn: body.locationEn || null,
+        locationZh: body.locationZh || null,
         description: body.description || '',
         descriptionEn: body.descriptionEn || null,
+        descriptionZh: body.descriptionZh || null,
         area: body.area,
         areaEn: body.areaEn || null,
+        areaZh: body.areaZh || null,
         revitLink: body.revitLink || null,
         lat: body.lat || null,
         lng: body.lng || null,
@@ -157,7 +185,7 @@ export class ProjectsService {
   }
 
   async findAll(query?: {
-    lang?: 'vi' | 'en';
+    lang?: SupportedLang;
     projectType?: string;
     investor?: string;
     completionTime?: string;
@@ -171,17 +199,25 @@ export class ProjectsService {
     const filters: Prisma.ProjectWhereInput[] = [];
     if (projectType && projectType !== 'ALL') {
       filters.push({
-        OR: [{ projectType }, { projectTypeEn: projectType }],
+        OR: [
+          { projectType },
+          { projectTypeEn: projectType },
+          { projectTypeZh: projectType },
+        ],
       });
     }
     if (investor && investor !== 'ALL') {
       filters.push({
-        OR: [{ investor }, { investorEn: investor }],
+        OR: [{ investor }, { investorEn: investor }, { investorZh: investor }],
       });
     }
     if (completionTime && completionTime !== 'ALL') {
       filters.push({
-        OR: [{ completionTime }, { completionTimeEn: completionTime }],
+        OR: [
+          { completionTime },
+          { completionTimeEn: completionTime },
+          { completionTimeZh: completionTime },
+        ],
       });
     }
     if (keyword) {
@@ -189,10 +225,13 @@ export class ProjectsService {
         OR: [
           { name: { contains: keyword, mode: 'insensitive' } },
           { nameEn: { contains: keyword, mode: 'insensitive' } },
+          { nameZh: { contains: keyword, mode: 'insensitive' } },
           { location: { contains: keyword, mode: 'insensitive' } },
           { locationEn: { contains: keyword, mode: 'insensitive' } },
+          { locationZh: { contains: keyword, mode: 'insensitive' } },
           { investor: { contains: keyword, mode: 'insensitive' } },
           { investorEn: { contains: keyword, mode: 'insensitive' } },
+          { investorZh: { contains: keyword, mode: 'insensitive' } },
         ],
       });
     }
@@ -208,15 +247,15 @@ export class ProjectsService {
     const [groupedTypes, groupedInvestors, groupedCompletions] =
       await Promise.all([
         this.prisma.project.groupBy({
-          by: ['projectType', 'projectTypeEn'],
+          by: ['projectType', 'projectTypeEn', 'projectTypeZh'],
           where: { projectType: { not: '' } },
         }),
         this.prisma.project.groupBy({
-          by: ['investor', 'investorEn'],
+          by: ['investor', 'investorEn', 'investorZh'],
           where: { investor: { not: '' } },
         }),
         this.prisma.project.groupBy({
-          by: ['completionTime', 'completionTimeEn'],
+          by: ['completionTime', 'completionTimeEn', 'completionTimeZh'],
           where: { completionTime: { not: '' } },
         }),
       ]);
@@ -226,7 +265,11 @@ export class ProjectsService {
         ...new Set(
           groupedTypes
             .map((i) =>
-              lang === 'en' ? i.projectTypeEn || i.projectType : i.projectType,
+              lang === 'en'
+                ? i.projectTypeEn || i.projectType
+                : lang === 'zh'
+                  ? i.projectTypeZh || i.projectType
+                  : i.projectType,
             )
             .filter(Boolean),
         ),
@@ -235,7 +278,11 @@ export class ProjectsService {
         ...new Set(
           groupedInvestors
             .map((i) =>
-              lang === 'en' ? i.investorEn || i.investor : i.investor,
+              lang === 'en'
+                ? i.investorEn || i.investor
+                : lang === 'zh'
+                  ? i.investorZh || i.investor
+                  : i.investor,
             )
             .filter(Boolean),
         ),
@@ -246,7 +293,9 @@ export class ProjectsService {
             .map((i) =>
               lang === 'en'
                 ? i.completionTimeEn || i.completionTime
-                : i.completionTime,
+                : lang === 'zh'
+                  ? i.completionTimeZh || i.completionTime
+                  : i.completionTime,
             )
             .filter(Boolean),
         ),
@@ -286,7 +335,7 @@ export class ProjectsService {
     };
   }
 
-  async findOne(id: string, lang?: 'vi' | 'en') {
+  async findOne(id: string, lang?: SupportedLang) {
     const project = await this.prisma.project.findUnique({ where: { id } });
     if (!project) throw new NotFoundException('Không tìm thấy dự án');
     return this.localizeProject(project, lang);
@@ -376,9 +425,13 @@ export class ProjectsService {
       data: {
         ...(body.name !== undefined && { name: body.name }),
         ...(body.nameEn !== undefined && { nameEn: body.nameEn || null }),
+        ...(body.nameZh !== undefined && { nameZh: body.nameZh || null }),
         ...(body.investor !== undefined && { investor: body.investor }),
         ...(body.investorEn !== undefined && {
           investorEn: body.investorEn || null,
+        }),
+        ...(body.investorZh !== undefined && {
+          investorZh: body.investorZh || null,
         }),
         ...(body.projectType !== undefined && {
           projectType: body.projectType,
@@ -386,15 +439,24 @@ export class ProjectsService {
         ...(body.projectTypeEn !== undefined && {
           projectTypeEn: body.projectTypeEn || null,
         }),
+        ...(body.projectTypeZh !== undefined && {
+          projectTypeZh: body.projectTypeZh || null,
+        }),
         ...(body.completionTime !== undefined && {
           completionTime: body.completionTime,
         }),
         ...(body.completionTimeEn !== undefined && {
           completionTimeEn: body.completionTimeEn || null,
         }),
+        ...(body.completionTimeZh !== undefined && {
+          completionTimeZh: body.completionTimeZh || null,
+        }),
         ...(body.location !== undefined && { location: body.location }),
         ...(body.locationEn !== undefined && {
           locationEn: body.locationEn || null,
+        }),
+        ...(body.locationZh !== undefined && {
+          locationZh: body.locationZh || null,
         }),
         ...(body.description !== undefined && {
           description: body.description,
@@ -402,8 +464,12 @@ export class ProjectsService {
         ...(body.descriptionEn !== undefined && {
           descriptionEn: body.descriptionEn || null,
         }),
+        ...(body.descriptionZh !== undefined && {
+          descriptionZh: body.descriptionZh || null,
+        }),
         ...(body.area !== undefined && { area: body.area }),
         ...(body.areaEn !== undefined && { areaEn: body.areaEn || null }),
+        ...(body.areaZh !== undefined && { areaZh: body.areaZh || null }),
         mainImages: finalMainImages,
         images: [...keptSubImages, ...newSubUrls],
         ...(body.revitLink !== undefined && {
