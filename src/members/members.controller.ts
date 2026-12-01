@@ -13,13 +13,21 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { MembersService } from './members.service.js';
-import { CreateMemberDto } from './dto/create-member.dto.js';
+import {
+  CreateMemberDto,
+  PresignMemberImageDto,
+} from './dto/create-member.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 import { FindMembersQueryDto } from './dto/find-members-query.dto.js';
 
 @Controller('members')
 export class MembersController {
   constructor(private readonly membersService: MembersService) {}
+
+  @Post('presign')
+  createPresignedUrl(@Body() dto: PresignMemberImageDto) {
+    return this.membersService.createPresignedImageUrl(dto);
+  }
 
   @Post()
   @UseInterceptors(

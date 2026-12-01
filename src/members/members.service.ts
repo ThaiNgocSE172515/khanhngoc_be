@@ -5,12 +5,15 @@ import {
 } from '@nestjs/common';
 import { Prisma, Member } from '@prisma/client';
 import { PrismaService } from '../shared/prisma.service.js';
-import { R2Service } from '../shared/r2.service.js'; // <-- Đổi sang R2Service
+import { R2Service } from '../shared/r2.service.js';
 import {
   normalizePagination,
   PaginationQuery,
 } from '../shared/pagination.helper.js';
-import { CreateMemberDto } from './dto/create-member.dto.js';
+import {
+  CreateMemberDto,
+  PresignMemberImageDto,
+} from './dto/create-member.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 
 export interface FindMembersQuery extends PaginationQuery {
@@ -22,7 +25,7 @@ export interface FindMembersQuery extends PaginationQuery {
 export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly r2Service: R2Service, // <-- Inject R2Service
+    private readonly r2Service: R2Service,
   ) {}
 
   private localizeMember(member: Member, lang?: 'vi' | 'en') {
@@ -36,13 +39,29 @@ export class MembersService {
     };
   }
 
-  async create(body: CreateMemberDto, file?: Express.Multer.File) {
-    if (!file) {
-      throw new BadRequestException('Vui lòng tải lên hình ảnh thành viên');
+  async createPresignedImageUrl(dto: PresignMemberImageDto) {
+    if (dto.contentType && !dto.contentType.startsWith('image/')) {
+      throw new BadRequestException('Chỉ chấp nhận định dạng tệp hình ảnh');
     }
 
-    // Upload lên Cloudflare R2 vào thư mục 'members'
-    const { url: imageUrl } = await this.r2Service.uploadImage(file, 'members');
+    return this.r2Service.createPresignedUploadUrl({
+      fileName: dto.fileName,
+      contentType: dto.contentType || 'image/jpeg',
+      folder: 'members',
+    });
+  }
+
+  async create(body: CreateMemberDto, file?: Express.Multer.File) {
+    let imageUrl = body.image?.trim() || '';
+
+    if (file) {
+      const uploaded = await this.r2Service.uploadImage(file, 'members');
+      imageUrl = uploaded.url;
+    }
+
+    if (!imageUrl) {
+      throw new BadRequestException('Vui lòng tải lên hình ảnh thành viên');
+    }
 
     return this.prisma.member.create({
       data: {
@@ -123,9 +142,10 @@ export class MembersService {
     let imageUrl = existing.image;
 
     if (file) {
-      // Upload ảnh mới lên R2
       const uploaded = await this.r2Service.uploadImage(file, 'members');
       imageUrl = uploaded.url;
+    } else if (body.image !== undefined && body.image.trim()) {
+      imageUrl = body.image.trim();
     }
 
     const updated = await this.prisma.member.update({
@@ -143,9 +163,7 @@ export class MembersService {
       },
     });
 
-    // Xóa ảnh cũ trên R2 (nếu ảnh cũ là URL của R2 thì hàm deleteByUrls sẽ tự xóa,
-    // còn nếu là URL Supabase cũ thì extractKeyFromUrl trả về null nên sẽ bỏ qua an toàn)
-    if (file && existing.image) {
+    if (existing.image && imageUrl && existing.image !== imageUrl) {
       await this.r2Service.deleteByUrls([existing.image]);
     }
 
