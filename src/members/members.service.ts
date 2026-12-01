@@ -5,8 +5,11 @@ import {
 } from '@nestjs/common';
 import { Prisma, Member } from '@prisma/client';
 import { PrismaService } from '../shared/prisma.service.js';
-import { SupabaseService } from '../shared/supabase.service.js';
-import { normalizePagination, PaginationQuery } from '../shared/pagination.helper.js';
+import { R2Service } from '../shared/r2.service.js'; // <-- Đổi sang R2Service
+import {
+  normalizePagination,
+  PaginationQuery,
+} from '../shared/pagination.helper.js';
 import { CreateMemberDto } from './dto/create-member.dto.js';
 import { UpdateMemberDto } from './dto/update-member.dto.js';
 
@@ -19,7 +22,7 @@ export interface FindMembersQuery extends PaginationQuery {
 export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly supabaseService: SupabaseService,
+    private readonly r2Service: R2Service, // <-- Inject R2Service
   ) {}
 
   private localizeMember(member: Member, lang?: 'vi' | 'en') {
@@ -38,10 +41,8 @@ export class MembersService {
       throw new BadRequestException('Vui lòng tải lên hình ảnh thành viên');
     }
 
-    const imageUrl = await this.supabaseService.uploadProjectImage(
-      file,
-      'members',
-    );
+    // Upload lên Cloudflare R2 vào thư mục 'members'
+    const { url: imageUrl } = await this.r2Service.uploadImage(file, 'members');
 
     return this.prisma.member.create({
       data: {
@@ -73,7 +74,9 @@ export class MembersService {
         }
       : undefined;
 
-    const orderBy: Prisma.MemberOrderByWithRelationInput = { created_at: 'desc' };
+    const orderBy: Prisma.MemberOrderByWithRelationInput = {
+      created_at: 'desc',
+    };
     const pagination = normalizePagination(normalizedQuery, 12, 100);
 
     if (!pagination.enabled) {
@@ -115,16 +118,14 @@ export class MembersService {
     return this.localizeMember(member, lang);
   }
 
-  async update(
-    id: string,
-    body: UpdateMemberDto,
-    file?: Express.Multer.File,
-  ) {
+  async update(id: string, body: UpdateMemberDto, file?: Express.Multer.File) {
     const existing = await this.findOne(id);
     let imageUrl = existing.image;
 
     if (file) {
-      imageUrl = await this.supabaseService.uploadProjectImage(file, 'members');
+      // Upload ảnh mới lên R2
+      const uploaded = await this.r2Service.uploadImage(file, 'members');
+      imageUrl = uploaded.url;
     }
 
     const updated = await this.prisma.member.update({
@@ -142,8 +143,10 @@ export class MembersService {
       },
     });
 
+    // Xóa ảnh cũ trên R2 (nếu ảnh cũ là URL của R2 thì hàm deleteByUrls sẽ tự xóa,
+    // còn nếu là URL Supabase cũ thì extractKeyFromUrl trả về null nên sẽ bỏ qua an toàn)
     if (file && existing.image) {
-      await this.supabaseService.deleteProjectFiles([existing.image]);
+      await this.r2Service.deleteByUrls([existing.image]);
     }
 
     return updated;
@@ -154,7 +157,7 @@ export class MembersService {
     const deleted = await this.prisma.member.delete({ where: { id } });
 
     if (existing.image) {
-      await this.supabaseService.deleteProjectFiles([existing.image]);
+      await this.r2Service.deleteByUrls([existing.image]);
     }
 
     return deleted;

@@ -13,7 +13,8 @@ export type R2Folder =
   | 'apps'
   | 'app-icons'
   | 'projects/main'
-  | 'projects/gallery';
+  | 'projects/gallery'
+  | 'members';
 
 @Injectable()
 export class R2Service {
