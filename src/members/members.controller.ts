@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -21,7 +22,20 @@ export class MembersController {
   constructor(private readonly membersService: MembersService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: { fileSize: 20 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!file.mimetype.startsWith('image/')) {
+          return cb(
+            new BadRequestException('Vui lòng tải lên tệp hình ảnh hợp lệ'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
   create(
     @Body() createMemberDto: CreateMemberDto,
     @UploadedFile() file?: Express.Multer.File,
@@ -40,7 +54,20 @@ export class MembersController {
   }
 
   @Patch(':id')
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: { fileSize: 20 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!file.mimetype.startsWith('image/')) {
+          return cb(
+            new BadRequestException('Vui lòng tải lên tệp hình ảnh hợp lệ'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
   update(
     @Param('id') id: string,
     @Body() updateMemberDto: UpdateMemberDto,
